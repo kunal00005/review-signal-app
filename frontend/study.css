@@ -1,0 +1,142 @@
+.study {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.studyLead {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  align-items: center;
+  gap: 30px;
+  padding: clamp(20px, 3vw, 38px);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at top right, #443487, transparent 67%), #211d3e;
+  color: #ddd9f4;
+}
+.studyLead h2 {
+  font-size: clamp(23px, 2.5vw, 34px);
+  line-height: 1.19;
+  color: white;
+  margin: 12px 0 16px;
+}
+.studyLead .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #cabaff;
+}
+.studyLead h3 {
+  color: white;
+  font-size: 19px;
+  margin-top: 16px;
+}
+.studySwitch {
+  display: flex;
+  gap: 5px;
+  border-radius: 12px;
+  padding: 4px;
+  background: #ffffff14;
+}
+.studySwitch button {
+  background: transparent;
+  color: white;
+  flex: 1;
+  border: none;
+  padding: 10px 4px;
+}
+.studySwitch button[aria-pressed="true"] {
+  background: #f2efff;
+  color: #32265c;
+}
+.studyDecision {
+  padding: 21px;
+  background: #ffffff0b;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+}
+.numbers,
+.legend {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.numbers {
+  font-size: clamp(21px, 2.3vw, 31px);
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0;
+}
+.numbers b,
+.outcomes b,
+.outcomes strong {
+  color: var(--ink);
+}
+.numbers span {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 650;
+}
+.dotGrid,
+.methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+  margin-top: 20px;
+}
+.methods {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: clamp(3px, 0.58vw, 8px);
+  margin: 16px 0;
+  max-width: 410px;
+}
+.study i {
+  display: block;
+  border-radius: 50%;
+  background: var(--line);
+  aspect-ratio: 1;
+}
+.study i.hit {
+  background: #8062df;
+}
+.study i.miss {
+  background: #db8847;
+}
+.legend i {
+  width: 12px;
+}
+.legend {
+  font-size: 13px;
+}
+@media (max-width: 790px) {
+  .studyLead,
+  .methods,
+  .dotGrid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .methods {
+    gap: 0;
+  }
+  .studyDecision {
+    padding: 14px;
+  }
+  .numbers span {
+    margin-left: 0;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 8px 5px;
+    gap: 4px;
+  }
+}
+@media (max-width: 420px) {
+  nav button svg {
+    display: none;
+  }
+}

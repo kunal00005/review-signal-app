@@ -1,0 +1,8 @@
+* text=auto eol=lf
+Data/*.tsv -text
+Data/*.csv -text
+models/expanded/candidate*.json -text
+*.png binary
+*.joblib binary
+*.zip binary
+

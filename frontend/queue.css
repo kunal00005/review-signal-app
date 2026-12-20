@@ -1,0 +1,127 @@
+.queue {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: 26px 6%;
+  padding: clamp(20px, 4vw, 52px);
+  background:
+    radial-gradient(ellipse at 90% 10%, #303366, transparent 65%), #10162c;
+  color: #c6d1e9;
+  border-radius: 26px;
+  margin-bottom: 32px;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.queue small {
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #60ecd0;
+  font-size: 0.8rem;
+}
+.queue h2 {
+  color: white;
+  font-size: clamp(2rem, 4.1vw, 3.35rem);
+  letter-spacing: -0.048em;
+  line-height: 1.05;
+  margin: 18px 0;
+}
+.queue .qToggle {
+  display: flex;
+  gap: 8px;
+  margin: 26px 0;
+}
+.queue button {
+  background: transparent;
+  border: 1px solid #657499;
+  color: white;
+  font-size: 0.9rem;
+}
+.queue button:hover:enabled,
+.queue button[aria-pressed="true"] {
+  background: #60ecd0;
+  color: #10162c;
+  border-color: #60ecd0;
+}
+.queue label {
+  display: block;
+  color: white;
+  font-weight: 600;
+}
+.queue label b {
+  float: right;
+  color: #60ecd0;
+}
+.queue input {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 14px 0 5px;
+  accent-color: #60ecd0;
+  cursor: pointer;
+}
+.qScale,
+.qLegend div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+.qScale button {
+  border: none;
+  text-decoration: underline;
+  padding: 4px 8px;
+  color: #c6d1e9;
+}
+.qChart {
+  align-self: center;
+  min-width: 0;
+}
+.qChart strong {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  line-height: 1.2;
+  letter-spacing: -0.06em;
+  color: white;
+  margin-right: 6px;
+}
+.qChart svg {
+  width: 100%;
+  margin: 22px 0;
+}
+.qLegend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+}
+.qLegend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.qLegend b {
+  margin-left: auto;
+  color: white;
+}
+.queue .qFoot {
+  grid-column: 1/-1;
+  padding-top: 18px;
+  border-top: 1px solid #425073;
+  font-size: 0.875rem;
+}
+@media (max-width: 850px) {
+  .queue {
+    grid-template-columns: 1fr;
+  }
+  .queue .qToggle button {
+    flex: 1;
+    padding: 10px 4px;
+  }
+}
+@media (max-width: 470px) {
+  .qLegend {
+    grid-template-columns: 1fr;
+  }
+  .qChart strong {
+    display: block;
+  }
+}

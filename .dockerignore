@@ -1,0 +1,12 @@
+*
+!requirements-render.txt
+!scripts/render_weights.py
+!app/*.py
+!ml/*.py
+!api.py
+!models/expanded/*.joblib
+!models/expanded/precision-v2.json
+!models/multilingual/vocab.txt
+!Data/SentimentBulk.csv
+!frontend/dist/**
+

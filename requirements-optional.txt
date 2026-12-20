@@ -1,0 +1,6 @@
+-r requirements.txt
+lime==0.2.0.1
+mlflow-skinny==3.18.2
+transformers==4.57.3
+torch==2.9.1
+
