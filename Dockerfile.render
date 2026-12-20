@@ -1,0 +1,21 @@
+FROM python:3.12-slim
+WORKDIR /srv
+ENV PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 MALLOC_ARENA_MAX=2 TOKENIZERS_PARALLELISM=false
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY requirements-render.txt .
+RUN pip install --no-cache-dir -r requirements-render.txt
+COPY scripts/render_weights.py scripts/
+COPY models/multilingual/vocab.txt models/multilingual/
+RUN python scripts/render_weights.py
+COPY models/expanded models/expanded
+COPY app app
+COPY ml ml
+COPY api.py .
+COPY Data/SentimentBulk.csv Data/
+COPY frontend/dist frontend/dist
+ENV MULTILINGUAL_MODEL=models/multilingual OPEN_DEMO=1 COMPACT_BERT=1 MAX_INFLIGHT=2 REQUESTS_PER_MINUTE=30 MAX_REQUEST_BYTES=1048576
+RUN useradd -m reviewer && chown reviewer /srv
+USER reviewer
+EXPOSE 10000
+CMD ["python","-m","uvicorn","api:app","--host","0.0.0.0","--port","10000","--no-access-log","--no-proxy-headers","--limit-concurrency","32"]
+
