@@ -5,10 +5,13 @@ export async function request(path, options) {
   });
   if (!res.ok) {
     const detail = (await res.json().catch(() => ({}))).detail;
-    throw new Error(
-      typeof detail === "string"
-        ? detail
-        : detail?.[0]?.msg || "Request failed. Please try again.",
+    throw Object.assign(
+      new Error(
+        typeof detail === "string"
+          ? detail
+          : detail?.[0]?.msg || "Request failed. Please try again.",
+      ),
+      { status: res.status },
     );
   }
   return res.headers.get("content-type")?.includes("pdf")

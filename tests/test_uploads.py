@@ -86,3 +86,22 @@ def test_bad_files(client, name, data, status):
         client.post("/api/v1/files/preview", files={"file": (name, data)}).status_code
         == status
     )
+
+
+def test_counts_report(client):
+    def generate(counts):
+        return client.post(
+            "/api/v1/report/counts", json={"version": "batch-test", "counts": counts}
+        )
+
+    assert generate({"Negative": 300000, "Positive": 700000}).content.startswith(
+        b"%PDF"
+    )
+    for counts in [
+        {},
+        {"Negative": -1},
+        {"Positive": 0},
+        {"Positive": 1000001},
+        {"unexpected": 1},
+    ]:
+        assert generate(counts).status_code == 422

@@ -52,3 +52,4 @@ Data/*
 *.credentials
 **/secrets.*
 !Data/aspect_check.csv
+scratch-batch/

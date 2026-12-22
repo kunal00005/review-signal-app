@@ -31,6 +31,8 @@ def export_csv(rows, results):
 
 
 def report(labels, version):
+    counts = Counter(labels)
+    total = sum(counts.values())
     stream = BytesIO()
     pdf = Canvas(stream, pagesize=(595, 842))
     pdf.setFillColorRGB(0.06, 0.17, 0.2)
@@ -39,14 +41,14 @@ def report(labels, version):
     pdf.setFont("Helvetica-Bold", 26)
     pdf.drawString(48, 755, "Review sentiment")
     pdf.setFont("Helvetica", 12)
-    pdf.drawString(48, 716, f"{len(labels):,} reviews   /   Model {version}")
-    for i, (label, count) in enumerate(Counter(labels).most_common()):
+    pdf.drawString(48, 716, f"{total:,} reviews   /   Model {version}")
+    for i, (label, count) in enumerate(counts.most_common()):
         y = 610 - 75 * i
         pdf.setFillColorRGB(0.06, 0.17, 0.2)
         pdf.drawString(48, y, label)
-        pdf.drawRightString(547, y, f"{count:,}  ({count / len(labels):.1%})")
+        pdf.drawRightString(547, y, f"{count:,}  ({count / total:.1%})")
         pdf.setFillColorRGB(0.08, 0.55, 0.46)
-        pdf.rect(48, y - 24, 499 * count / len(labels), 10, fill=1, stroke=0)
+        pdf.rect(48, y - 24, 499 * count / total, 10, fill=1, stroke=0)
     pdf.setFillColorRGB(0.1, 0.2, 0.24)
     pdf.drawString(
         48, 210, "Summary of submitted predictions. Ratings are proxies for sentiment."

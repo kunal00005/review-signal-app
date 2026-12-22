@@ -14,6 +14,7 @@ import {
   FlaskConical,
 } from "lucide-react";
 import { post, request } from "./client";
+import LargeResults, { createBatch } from "./LargeResults";
 import { Single, Bulk, Models, Report } from "./Results";
 import Study from "./Study";
 import "./style.css";
@@ -24,6 +25,10 @@ const samples = [
   "The sound is great but the microphone is terrible.",
 ];
 function App() {
+  const worker = React.useRef(null);
+  const [progress, showProgress] = useState(null);
+  const [localOnly, preferLocal] = useState(false);
+  useEffect(() => () => worker.current?.close(), []);
   const [compare, setCompare] = useState(false);
   const [preview, inspect] = useState(null);
   const [column, choose] = useState("");
@@ -78,12 +83,18 @@ function App() {
     if (engine === "hybrid") selectEngine("classic");
     setMode(v);
   }
-  async function selectFile(selected) {
-    if (busy || !selected) return;
+  function releaseFile() {
+    worker.current?.close();
+    worker.current = null;
+    showProgress(null);
     reset();
     upload(null);
     inspect(null);
     choose("");
+  }
+  async function selectFile(selected) {
+    if (busy || !selected) return;
+    releaseFile();
     wait(true);
     read(true);
     try {
@@ -92,15 +103,27 @@ function App() {
         if (!response.ok) throw new Error("Could not load the sample.");
         selected = new File([await response.blob()], "Sample.csv");
       }
-      if (selected.size > 1000000) throw new Error("Choose a file under 1 MB.");
-      const body = new FormData();
-      body.append("file", selected);
-      const data = await request("files/preview", { method: "POST", body });
+      let data;
+      if (!localOnly && selected.size <= 1000000) {
+        const body = new FormData();
+        body.append("file", selected);
+        try {
+          data = await request("files/preview", { method: "POST", body });
+        } catch (e) {
+          if (e.status !== 413) throw e;
+        }
+      }
+      if (!data) {
+        showProgress({ stage: "Reading file", value: 0 });
+        worker.current = createBatch(showProgress);
+        data = await worker.current.call("preview", { file: selected });
+      }
       inspect(data);
       choose(data.column || "");
       upload(selected);
     } catch (e) {
-      warn(e.message);
+      releaseFile();
+      if (e.message !== "Canceled") warn(e.message);
     } finally {
       wait(false);
       read(false);
@@ -110,7 +133,10 @@ function App() {
     wait(true);
     reset();
     try {
-      if (bulk) {
+      if (bulk && preview?.local) {
+        showProgress({ stage: "Analyzing reviews", value: 0 });
+        set(await worker.current.call("score", { column, mode }));
+      } else if (bulk) {
         const body = new FormData();
         body.append("file", file);
         set(
@@ -125,11 +151,12 @@ function App() {
         remember((prev) => [{ text, mode, row, engine }, ...prev].slice(0, 20));
       }
     } catch (e) {
-      warn(e.message);
+      if (e.message !== "Canceled") warn(e.message);
     } finally {
       wait(false);
     }
   }
+  const total = result?.size ?? result?.rows?.length;
   return (
     <>
       <header>
@@ -313,7 +340,10 @@ function App() {
                       <span>
                         CSV · Excel (.xlsx) · TSV · JSON · JSONL · TXT · DOCX
                       </span>
-                      <small>1 MB maximum · Up to 5,000 reviews</small>
+                      <small>
+                        Up to 250 MB · 1,000,000 reviews · Office files up to 50
+                        MB
+                      </small>
                       <input
                         type="file"
                         disabled={busy}
@@ -325,6 +355,17 @@ function App() {
                         }}
                       />
                     </label>
+                    {!preview && (
+                      <label className="flex gap-2 mb-3 items-center">
+                        <input
+                          type="checkbox"
+                          checked={localOnly}
+                          disabled={busy}
+                          onChange={(e) => preferLocal(e.target.checked)}
+                        />
+                        Always process files on this device
+                      </label>
+                    )}
                     {preview && (
                       <label className="grid gap-2 mb-4">
                         Review column
@@ -349,6 +390,11 @@ function App() {
                       </label>
                     )}
                     <div className="flex gap-4 items-center flex-wrap">
+                      {file && (
+                        <button disabled={busy} onClick={releaseFile}>
+                          Clear file
+                        </button>
+                      )}
                       <button
                         disabled={busy}
                         onClick={() => selectFile("sample")}
@@ -446,6 +492,19 @@ function App() {
                         : "Analyze sentiment"}{" "}
                   <ArrowRight size={19} />
                 </button>
+                {bulk && busy && progress && (
+                  <div className="my-3">
+                    <p role="status">
+                      {progress.stage} · {Math.floor(progress.value * 100)}%
+                    </p>
+                    <progress
+                      className="w-full"
+                      max="1"
+                      value={progress.value}
+                    />
+                    <button onClick={releaseFile}>Cancel</button>
+                  </div>
+                )}
                 <small>
                   {!bulk && (engine !== "classic" || compare)
                     ? "BERT · up to 512 tokens · first run may take a minute"
@@ -467,21 +526,19 @@ function App() {
                     {result ? (
                       <>
                         <h2>
-                          {result.rows.length.toLocaleString()}{" "}
-                          {result.rows.length === 1 ? "review" : "reviews"}{" "}
-                          analyzed
+                          {total.toLocaleString()}{" "}
+                          {total === 1 ? "review" : "reviews"} analyzed
                         </h2>
                         {Object.entries(result.counts).map(([name, n]) => (
                           <div className={name + " summaryBar"} key={name}>
                             <b>{name}</b>
                             <span>
-                              {n} ·{" "}
-                              {((100 * n) / result.rows.length).toFixed(1)}%
+                              {n} · {((100 * n) / total).toFixed(1)}%
                             </span>
                             <div>
                               <i
                                 style={{
-                                  width: (100 * n) / result.rows.length + "%",
+                                  width: (100 * n) / total + "%",
                                 }}
                               />
                             </div>
@@ -536,8 +593,11 @@ function App() {
                       </>
                     )}
                     <small>
-                      Files are processed in memory. Use non-sensitive review
-                      data.
+                      {preview?.local
+                        ? "Processed on this device. Keep this tab open until you export."
+                        : preview
+                          ? "FastAPI batch · Files are processed in memory."
+                          : "Files over 1 MB run in this browser. Smaller files go to FastAPI for preview unless you choose on-device processing. Large batches depend on device memory. For slower devices, split your file."}
                     </small>
                   </section>
                 ) : result ? (
@@ -566,7 +626,13 @@ function App() {
                 )}
               </div>
             </div>
-            {bulk && result && <Bulk data={result} onError={warn} />}
+            {bulk &&
+              result &&
+              (result.local ? (
+                <LargeResults data={result} client={worker.current} />
+              ) : (
+                <Bulk data={result} onError={warn} />
+              ))}
           </>
         )}
         <footer>

@@ -14,7 +14,13 @@ On the [live dashboard](https://kunal-reviews.onrender.com/), select **Upload fi
 | TXT, DOCX | One review per nonempty line or paragraph. |
 | JSON, JSONL, NDJSON | Strings or flat records with matching fields. JSON uses an array. |
 
-Use English reviews and non-sensitive data. Limits are 1 MB, 40 columns, 5,000 reviews and 5,000 characters per review. The server reads files in memory. [Preview](app/uploads.py) detects common review headers without saving predictions. The [API](https://kunal-reviews.onrender.com/docs) accepts a multipart file at `/api/v1/files/preview` and `/api/v1/predict/bulk`. Pass `column` to override detection and `mode=three` to include neutral predictions.
+Use English reviews with up to 40 columns and 5,000 characters per review. The website supports **up to 250 MB or 1,000,000 rows**, whichever comes first. DOCX and XLSX allow 50 MB compressed with additional expansion limits. Use a desktop browser and keep the tab open until you export. Split the batch if device memory is limited.
+
+Files over 1 MB stay in the browser. Smaller files normally go to [FastAPI](app/uploads.py) for preview and switch to browser processing if they exceed server limits. Check **Always process files on this device** before choosing a file to skip that upload. The [worker](frontend/batch.worker.js) reads slices, scores the selected column with the exported TF-IDF classifiers and pages through results. Browser batches do not populate the server monitor. CSV and JSON are generated locally. A PDF request sends counts and a model version only.
+
+The [API](https://kunal-reviews.onrender.com/docs) stays limited to 1 MB and 5,000 reviews per request on free compute. Use multipart uploads at `/api/v1/files/preview` and `/api/v1/predict/bulk`. Pass `column` to override detection and `mode=three` to include neutral predictions.
+
+After retraining, regenerate browser weights with `python -m scripts.browser_models`, verify predictions with `python -m pytest tests/test_browser_models.py`, then rebuild the frontend. To repeat the optional browser capacity test, run `python -m scripts.batch_fixtures scratch-batch` and set BATCH_FIXTURES to the absolute output directory when running frontend/large.spec.js. The synthetic CSV uses about 250 MB of local disk space.
 
 ## What changed when the training set grew?
 

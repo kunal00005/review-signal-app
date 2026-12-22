@@ -261,6 +261,19 @@ def correct(data: Correction):
     return {"saved": True}
 
 
+class Totals(BaseModel):
+    counts: dict[Label, int] = Field(min_length=1, max_length=4)
+    version: str = Field(pattern=r"^[a-zA-Z0-9-]{1,32}$")
+
+
+@app.post("/api/v1/report/counts")
+def pdf_counts(data: Totals):
+    """Render a PDF for on-device predictions without collecting individual reviews."""
+    if min(data.counts.values()) < 0 or not 1 <= sum(data.counts.values()) <= 1_000_000:
+        raise HTTPException(422, "Expected 1 to 1,000,000 total reviews.")
+    return report(data.counts, data.version)
+
+
 @app.post("/api/v1/report")
 def pdf(data: Summary):
     return report(data.labels, data.version)
