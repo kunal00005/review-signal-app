@@ -51,3 +51,9 @@ Open [localhost](http://127.0.0.1:10000/). The build downloads and verifies the 
 
 The public demo stores prediction labels, model versions and voluntary corrections. Review history stays in the browser and retention is opt-in. Use non-sensitive examples. Render provides the database URL at runtime. Without PostgreSQL the demo uses temporary SQLite. The raw training corpora, uploaded files and database contents are excluded.
 
+
+## Browser capacity check
+
+A desktop Edge test opened the hosted app and processed a 250,000,000-byte CSV with 1,000,000 distinct synthetic reviews in about 85 seconds. The fixture varies unit IDs on two short review patterns and pads a metadata column to exercise file size. Three separate health and prediction checks succeeded during processing. This measures one device and workload. Long reviews and smaller devices can take longer or require smaller batches.
+
+The [browser tests](frontend/large.spec.js) separately verify filtering and CSV, JSON and PDF export on 34,000 rows. The [fixture generator](scripts/batch_fixtures.py) and [Python parity tests](tests/test_browser_models.py) support local reproduction.

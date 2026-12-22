@@ -21,17 +21,17 @@ def export(root: Path, mode: str):
         )
         offset += len(vector.vocabulary_)
 
-    payload = dict(
-        labels=info["classes"],
-        version=info["version"],
-        vocab=vocab,
-        charWeight=model.vectorizer.transformer_weights["characters"],
-        bias=decision.estimator.intercept_.tolist(),
-        coef=decision.estimator.coef_.tolist(),
-        calibration=decision.calibration.coef_.tolist(),
-        intercept=decision.calibration.intercept_.tolist(),
-        weights=decision.weights.tolist(),
-    )
+    payload = {
+        "labels": info["classes"],
+        "version": info["version"],
+        "vocab": vocab,
+        "charWeight": model.vectorizer.transformer_weights["characters"],
+        "bias": decision.estimator.intercept_.tolist(),
+        "coef": decision.estimator.coef_.tolist(),
+        "calibration": decision.calibration.coef_.tolist(),
+        "intercept": decision.calibration.intercept_.tolist(),
+        "weights": decision.weights.tolist(),
+    }
     data = json.dumps(
         payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False
     ).encode()
