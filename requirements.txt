@@ -119,3 +119,7 @@ uvicorn==0.58.0
     # via -r requirements.in
 xgboost==2.1.4
     # via -r requirements.in
+
+openpyxl==3.1.5
+defusedxml==0.7.1
+et-xmlfile==2.0.0

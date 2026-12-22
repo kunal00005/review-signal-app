@@ -4,6 +4,18 @@
 
 Review Signal classifies product reviews and shows where models disagree. Try “Great sound but the microphone keeps failing” in three-class mode and turn on the BERT comparison. The dashboard separates audio and microphone feedback, so the overall sentiment doesn't hide a specific complaint. The free service can take a minute to wake up.
 
+## Try a file
+
+On the [live dashboard](https://kunal-reviews.onrender.com/), select **Upload file** and **Try sample data**. Check the preview, select a review column, then choose **Analyze file**. Filter predictions by sentiment, search for a phrase or download a CSV, JSON file or PDF summary. CSV exports retain the original columns.
+
+| File | Layout |
+| --- | --- |
+| CSV, TSV, XLSX | Unique column names on the first row. Excel uses the first worksheet. |
+| TXT, DOCX | One review per nonempty line or paragraph. |
+| JSON, JSONL, NDJSON | Strings or flat records with matching fields. JSON uses an array. |
+
+Use English reviews and non-sensitive data. Limits are 1 MB, 40 columns, 5,000 reviews and 5,000 characters per review. The server reads files in memory. [Preview](app/uploads.py) detects common review headers without saving predictions. The [API](https://kunal-reviews.onrender.com/docs) accepts a multipart file at `/api/v1/files/preview` and `/api/v1/predict/bulk`. Pass `column` to override detection and `mode=three` to include neutral predictions.
+
 ## What changed when the training set grew?
 
 On 448 held-out Alexa reviews, expanded training and richer features increased binary logistic regression macro F1 from **72.1% to 81.5%**. The classifier found 29 of 41 negative reviews, up from 23. Frozen BERT reached 84.7% macro F1.

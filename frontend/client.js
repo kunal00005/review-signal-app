@@ -33,7 +33,11 @@ export function download(blob, name) {
 
 export function csv(data) {
   const rows = [
-    [...data.columns, "Predicted sentiment", "Score"],
+    [
+      ...data.columns,
+      "Predicted sentiment",
+      data.columns.includes("Score") ? "Model score" : "Score",
+    ],
     ...data.rows.map((r, i) => [
       ...data.original[i],
       r.sentiment,

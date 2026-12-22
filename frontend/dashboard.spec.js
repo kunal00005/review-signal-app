@@ -35,11 +35,11 @@ test("review, CSV, metrics and history", async ({ page }) => {
   await page.getByRole("button", { name: "Negative", exact: true }).click();
   await page.getByRole("button", { name: "Analyze sentiment" }).click();
   await expect(page.locator(".hero")).toHaveText("Negative");
-  await page.getByText("Bulk CSV").click();
+  await page.getByText("Upload file").click();
   await page
     .locator("input[type=file]")
     .setInputFiles("../Data/SentimentBulk.csv");
-  await page.getByText("Analyze CSV").click();
+  await page.getByText("Analyze file").click();
   await expect(page.getByText("7 reviews", { exact: true })).toBeVisible();
   await page.getByText("Models", { exact: true }).click();
   await expect(page.getByText("Negative recall").first()).toBeVisible();

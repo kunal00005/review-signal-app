@@ -14,8 +14,9 @@ from sqlalchemy import text as sql
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app import runtime, store
-from app.files import MAX_TEXT, export_csv, read_csv, report
+from app.files import MAX_TEXT, export_csv, report
 from app.predict import Predictor, translate_score
+from app.uploads import reviews, table
 from ml.data import ROOT, normalize
 
 Mode = Literal["binary", "three"]
@@ -214,21 +215,37 @@ def predict(review: Review):
     return result
 
 
+@app.post("/api/v1/files/preview")
+def preview(file: UploadFile):
+    """Inspect columns and three sample rows without recording predictions."""
+    fields, rows, column = table(file)
+    return {
+        "columns": fields,
+        "column": column,
+        "size": len(rows),
+        "sample": [[v[:180] for v in row] for row in rows[:3]],
+    }
+
+
 @app.post("/api/v1/predict/bulk")
 def bulk(
-    file: UploadFile, mode: Mode = "binary", output: Literal["json", "csv"] = "json"
+    file: UploadFile,
+    mode: Mode = "binary",
+    output: Literal["json", "csv"] = "json",
+    column: str | None = None,
 ):
-    rows = read_csv(file)
+    """Analyze CSV, TSV, XLSX, TXT, DOCX, JSON, JSONL or NDJSON. Set column to override detection."""
+    rows, texts = reviews(file, column)
     model = app.state.models[mode]
     results = []
     for i in range(0, len(rows), 128):
-        results.extend(model.batch([r["Sentence"] for r in rows[i : i + 128]]))
+        results.extend(model.batch(texts[i : i + 128]))
     db_call(lambda db: store.record(db, results))
     if output == "csv":
         return export_csv(rows, results)
     return {
         "counts": Counter(r["sentiment"] for r in results),
-        "rows": [dict(text=row["Sentence"], **r) for row, r in zip(rows, results)],
+        "rows": [dict(text=text, **r) for text, r in zip(texts, results)],
         "columns": list(rows[0]),
         "original": [list(row.values()) for row in rows],
     }

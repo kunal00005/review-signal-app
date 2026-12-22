@@ -271,6 +271,71 @@ a {
   max-width: 100%;
   font-size: 13px;
 }
+.fileSummary,
+.drop,
+.panel,
+.panel select {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fileSummary {
+  display: grid;
+  gap: 16px;
+  background: linear-gradient(150deg, var(--tint), var(--panel) 48%);
+}
+.fileSummary b {
+  font-weight: 650;
+}
+.fileSummary p b {
+  color: var(--ink);
+}
+.fileSummary small {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.previewRow {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.previewRow b {
+  color: var(--purple);
+}
+.summaryBar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+.summaryBar div {
+  grid-column: 1/-1;
+  background: var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.summaryBar i {
+  display: block;
+  height: 9px;
+  background: currentColor;
+}
+#predictions {
+  scroll-margin-top: 20px;
+}
+.drop {
+  background: var(--bg);
+  border-color: var(--purple);
+}
+.drop:hover {
+  background: var(--tint);
+}
+.drop input::file-selector-button {
+  color: var(--purple);
+  font-weight: 650;
+  cursor: pointer;
+  margin-right: 10px;
+}
 table {
   width: 100%;
   font-size: 13px;

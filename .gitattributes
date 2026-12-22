@@ -5,4 +5,5 @@ models/expanded/candidate*.json -text
 *.png binary
 *.joblib binary
 *.zip binary
+frontend/dist/** linguist-generated=true
 

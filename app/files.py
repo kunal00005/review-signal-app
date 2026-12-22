@@ -2,50 +2,11 @@ import csv
 from collections import Counter
 from io import BytesIO, StringIO
 
-from fastapi import HTTPException, Response
+from fastapi import Response
 from reportlab.pdfgen.canvas import Canvas
-
-from ml.data import normalize
 
 MAX_ROWS = 5000
 MAX_TEXT = 5000
-
-
-def read_csv(upload):
-    try:
-        reader = csv.DictReader(
-            StringIO(upload.file.read().decode("utf-8-sig")), strict=True
-        )
-        fields = reader.fieldnames or []
-        if (
-            len(fields) > 40
-            or len(set(fields)) != len(fields)
-            or not "Sentence" in fields
-        ):
-            raise HTTPException(
-                400, "Use unique column names including Sentence (up to 40 columns)."
-            )
-        if {"Predicted sentiment", "Score"} & set(fields):
-            raise HTTPException(400, "Remove existing result columns before analyzing.")
-        rows = []
-        for line, row in enumerate(reader, 2):
-            if len(rows) >= MAX_ROWS:
-                raise HTTPException(413, "Limit uploads to 5,000 reviews.")
-            if (
-                None in row
-                or None in row.values()
-                or not normalize(row["Sentence"])
-                or len(row["Sentence"]) > MAX_TEXT
-            ):
-                raise HTTPException(
-                    400, f"Check fields and review length at record {line}."
-                )
-            rows.append(row)
-        if not rows:
-            raise HTTPException(400, "The CSV has no reviews.")
-        return rows
-    except (UnicodeError, csv.Error) as exc:
-        raise HTTPException(400, "Upload a valid UTF-8 CSV.") from exc
 
 
 def safe(cell):
@@ -55,7 +16,8 @@ def safe(cell):
 def export_csv(rows, results):
     stream = StringIO()
     writer = csv.writer(stream)
-    writer.writerow([safe(k) for k in rows[0]] + ["Predicted sentiment", "Score"])
+    score = "Model score" if "Score" in rows[0] else "Score"
+    writer.writerow([safe(k) for k in rows[0]] + ["Predicted sentiment", score])
     for row, result in zip(rows, results):
         writer.writerow(
             [safe(v) for v in row.values()]

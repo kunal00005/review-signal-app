@@ -25,6 +25,9 @@ const samples = [
 ];
 function App() {
   const [compare, setCompare] = useState(false);
+  const [preview, inspect] = useState(null);
+  const [column, choose] = useState("");
+  const [reading, read] = useState(false);
   const [engine, selectEngine] = useState("classic");
   const [page, view] = useState("Analyze"),
     [mode, setMode] = useState("binary"),
@@ -75,6 +78,34 @@ function App() {
     if (engine === "hybrid") selectEngine("classic");
     setMode(v);
   }
+  async function selectFile(selected) {
+    if (busy || !selected) return;
+    reset();
+    upload(null);
+    inspect(null);
+    choose("");
+    wait(true);
+    read(true);
+    try {
+      if (selected === "sample") {
+        const response = await fetch("/sample.csv");
+        if (!response.ok) throw new Error("Could not load the sample.");
+        selected = new File([await response.blob()], "Sample.csv");
+      }
+      if (selected.size > 1000000) throw new Error("Choose a file under 1 MB.");
+      const body = new FormData();
+      body.append("file", selected);
+      const data = await request("files/preview", { method: "POST", body });
+      inspect(data);
+      choose(data.column || "");
+      upload(selected);
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      wait(false);
+      read(false);
+    }
+  }
   async function run() {
     wait(true);
     reset();
@@ -83,7 +114,10 @@ function App() {
         const body = new FormData();
         body.append("file", file);
         set(
-          await request("predict/bulk?mode=" + mode, { method: "POST", body }),
+          await request(
+            "predict/bulk?" + new URLSearchParams({ mode, column }),
+            { method: "POST", body },
+          ),
         );
       } else {
         const row = await post("predict", { text, mode, engine, compare });
@@ -257,7 +291,7 @@ function App() {
                     }}
                   >
                     <FileSpreadsheet size={17} />
-                    Bulk CSV
+                    Upload file
                   </button>
                 </div>
                 {bulk ? (
@@ -267,28 +301,64 @@ function App() {
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => {
                         e.preventDefault();
-                        if (!busy) {
-                          upload(e.dataTransfer.files[0]);
-                          reset();
-                        }
+                        selectFile(e.dataTransfer.files[0]);
                       }}
                     >
                       <UploadCloud size={36} />
-                      <b>{file?.name || "Drop a CSV or click to browse"}</b>
-                      UTF-8 · Sentence column · up to 5,000 rows
+                      <b>
+                        {reading
+                          ? "Reading file…"
+                          : file?.name || "Drop your reviews here or browse"}
+                      </b>
+                      <span>
+                        CSV · Excel (.xlsx) · TSV · JSON · JSONL · TXT · DOCX
+                      </span>
+                      <small>1 MB maximum · Up to 5,000 reviews</small>
                       <input
                         type="file"
                         disabled={busy}
-                        accept=".csv"
+                        aria-label="Choose review file"
+                        accept=".csv,.tsv,.xlsx,.json,.jsonl,.ndjson,.txt,.docx"
                         onChange={(e) => {
-                          upload(e.target.files[0]);
-                          reset();
+                          selectFile(e.target.files[0]);
+                          e.target.value = "";
                         }}
                       />
                     </label>
-                    <a href="/sample.csv" download>
-                      Download sample CSV
-                    </a>
+                    {preview && (
+                      <label className="grid gap-2 mb-4">
+                        Review column
+                        <select
+                          aria-label="Review column"
+                          value={column}
+                          disabled={busy}
+                          onChange={(e) => {
+                            choose(e.target.value);
+                            reset();
+                          }}
+                        >
+                          <option value="" disabled>
+                            Choose a column
+                          </option>
+                          {preview.columns.map((k) => (
+                            <option key={k} value={k}>
+                              {k}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <div className="flex gap-4 items-center flex-wrap">
+                      <button
+                        disabled={busy}
+                        onClick={() => selectFile("sample")}
+                      >
+                        Try sample data
+                      </button>
+                      <a href="/sample.csv" download>
+                        Download sample CSV
+                      </a>
+                    </div>
                   </>
                 ) : (
                   <>
@@ -364,14 +434,16 @@ function App() {
                 )}
                 <button
                   className="primary"
-                  disabled={busy || !(bulk ? file : text.trim())}
+                  disabled={busy || !(bulk ? file && column : text.trim())}
                   onClick={run}
                 >
-                  {busy
-                    ? "Analyzing…"
-                    : bulk
-                      ? "Analyze CSV"
-                      : "Analyze sentiment"}{" "}
+                  {reading
+                    ? "Preparing preview…"
+                    : busy
+                      ? "Analyzing…"
+                      : bulk
+                        ? "Analyze file"
+                        : "Analyze sentiment"}{" "}
                   <ArrowRight size={19} />
                 </button>
                 <small>
@@ -383,7 +455,92 @@ function App() {
                 </small>
               </section>
               <div aria-live="polite">
-                {result && !bulk ? (
+                {bulk ? (
+                  <section className="panel fileSummary">
+                    <p className="eyebrow">
+                      {result
+                        ? "Analysis complete"
+                        : preview
+                          ? "File preview"
+                          : "File guide"}
+                    </p>
+                    {result ? (
+                      <>
+                        <h2>
+                          {result.rows.length.toLocaleString()}{" "}
+                          {result.rows.length === 1 ? "review" : "reviews"}{" "}
+                          analyzed
+                        </h2>
+                        {Object.entries(result.counts).map(([name, n]) => (
+                          <div className={name + " summaryBar"} key={name}>
+                            <b>{name}</b>
+                            <span>
+                              {n} ·{" "}
+                              {((100 * n) / result.rows.length).toFixed(1)}%
+                            </span>
+                            <div>
+                              <i
+                                style={{
+                                  width: (100 * n) / result.rows.length + "%",
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                        <a href="#predictions">View results and download</a>
+                      </>
+                    ) : preview ? (
+                      <>
+                        <h2>
+                          {preview.size.toLocaleString()} rows ·{" "}
+                          {preview.columns.length} columns
+                        </h2>
+                        <p>
+                          {column
+                            ? "First rows from " + column
+                            : "Select the column containing review text."}
+                        </p>
+                        {column &&
+                          preview.sample.map((row, i) => (
+                            <div key={i} className="previewRow">
+                              <b>{i + 1}</b>
+                              {row[preview.columns.indexOf(column)] ||
+                                "Empty cell"}
+                            </div>
+                          ))}
+                      </>
+                    ) : (
+                      <>
+                        <h2>Turn feedback into a report</h2>
+                        <p>
+                          Preview your file, select the review column and
+                          analyze the batch. Filter results by sentiment or
+                          download CSV and PDF reports.
+                        </p>
+                        <p>
+                          <b>Excel and delimited files</b>
+                          <br />
+                          Include headers. Excel uses the first worksheet.
+                        </p>
+                        <p>
+                          <b>Text and Word</b>
+                          <br />
+                          One review per line or document paragraph.
+                        </p>
+                        <p>
+                          <b>JSON and JSONL</b>
+                          <br />
+                          Use a list of strings or flat records with matching
+                          fields.
+                        </p>
+                      </>
+                    )}
+                    <small>
+                      Files are processed in memory. Use non-sensitive review
+                      data.
+                    </small>
+                  </section>
+                ) : result ? (
                   <>
                     <Single row={result} onError={warn} />
                     <div className="mt-3">
@@ -400,19 +557,10 @@ function App() {
                         <i key={i} style={{ height: h }} />
                       ))}
                     </div>
-                    <h2>
-                      {busy
-                        ? "Reading reviews…"
-                        : result
-                          ? "Batch complete"
-                          : "Sentiment results"}
-                    </h2>
+                    <h2>{busy ? "Reading review…" : "Sentiment results"}</h2>
                     <p>
-                      {result
-                        ? "Explore the predictions below."
-                        : bulk
-                          ? "Upload reviews to see the distribution and export predictions."
-                          : "Analyze a review to see its sentiment, word effects and product topics."}
+                      Analyze a review to see its sentiment, word effects and
+                      product topics.
                     </p>
                   </section>
                 )}

@@ -12,3 +12,7 @@ xgboost==2.1.4
 httpx
 pytest
 scipy==1.15.3
+
+openpyxl==3.1.5
+defusedxml==0.7.1
+et-xmlfile==2.0.0

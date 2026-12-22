@@ -184,9 +184,23 @@ export function Bulk({ data, onError }) {
       r.text.toLowerCase().includes(query.toLowerCase()),
   );
   return (
-    <section className="panel mt-5">
+    <section className="panel mt-5" id="predictions">
       <div className="flex items-center gap-2 flex-wrap">
-        <h2 className="mr-auto">{data.rows.length} reviews</h2>
+        <h2 className="mr-auto">
+          {data.rows.length} {data.rows.length === 1 ? "review" : "reviews"}
+        </h2>
+        <button
+          onClick={() =>
+            download(
+              new Blob([JSON.stringify(data, null, 2)], {
+                type: "application/json",
+              }),
+              "Predictions.json",
+            )
+          }
+        >
+          <Download size={16} /> Export JSON
+        </button>
         <button onClick={() => csv(data)}>
           <Download size={16} /> Export CSV
         </button>
@@ -252,7 +266,8 @@ export function Bulk({ data, onError }) {
         </select>
       </div>
       <small>
-        {rows.length} matching reviews · exports include the full batch
+        {rows.length} matching {rows.length === 1 ? "review" : "reviews"} ·
+        exports include the full batch
       </small>
       {rows.slice(0, limit).map((r, i) => (
         <div className="entry" key={i}>
